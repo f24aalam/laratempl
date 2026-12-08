@@ -1,0 +1,24 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            examples/playground/go.sum
+      - run: make download generate
+      - name: Verify generated views
+        run: |
+          git diff --exit-code -- examples/playground/resources/views
+          test -z "$(git ls-files --others --exclude-standard -- examples/playground/resources/views)"
+      - run: make check

@@ -1,0 +1,6 @@
+/.build/
+/.tools/
+/examples/playground/.env
+/examples/playground/app
+/examples/playground/storage/
+*_templ.txt
