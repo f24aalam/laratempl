@@ -16,9 +16,56 @@ jobs:
           cache-dependency-path: |
             go.sum
             examples/playground/go.sum
-      - run: make download generate
+      - name: Download package dependencies
+        run: go mod download
+      - name: Download playground dependencies
+        working-directory: examples/playground
+        run: go mod download
+      - name: Install the pinned templ CLI
+        run: |
+          GOBIN="$RUNNER_TEMP/templ-bin" go install github.com/a-h/templ/cmd/templ@v0.3.960
+          echo "TEMPL_TEST_BIN=$RUNNER_TEMP/templ-bin/templ" >> "$GITHUB_ENV"
+      - name: Generate playground views without compiling Laravel
+        working-directory: examples/playground
+        run: |
+          "$TEMPL_TEST_BIN" generate
       - name: Verify generated views
         run: |
           git diff --exit-code -- examples/playground/resources/views
           test -z "$(git ls-files --others --exclude-standard -- examples/playground/resources/views)"
-      - run: make check
+      - name: Check Go formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            printf 'Run gofmt on these files\n%s\n' "$unformatted"
+            exit 1
+          fi
+      - name: Check templ formatting
+        working-directory: examples/playground
+        run: |
+          "$TEMPL_TEST_BIN" fmt -fail .
+      - name: Vet package
+        run: go vet ./...
+      - name: Vet playground
+        working-directory: examples/playground
+        run: go vet ./...
+      - name: Test package
+        run: go test ./...
+      - name: Test playground
+        working-directory: examples/playground
+        run: go test ./...
+      - name: Test package with the race detector
+        run: go test -race ./...
+      - name: Test playground with the race detector
+        working-directory: examples/playground
+        run: go test -race ./...
+      - name: Build playground
+        working-directory: examples/playground
+        run: go build -o "$RUNNER_TEMP/playground" .
+      - name: Verify registered Laravel commands
+        working-directory: examples/playground
+        run: |
+          "$RUNNER_TEMP/playground" list
+          for command in templ:install templ:generate templ:watch templ:fmt; do
+            "$RUNNER_TEMP/playground" "$command" --help
+          done

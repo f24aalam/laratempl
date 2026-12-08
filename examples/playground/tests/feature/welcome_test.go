@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"testing"
 
-	"example.com/laravel-go-templ"
-	"github.com/a-h/templ"
+	gotempl "github.com/a-h/templ"
+	"github.com/f24aalam/laravel-go-templ"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
@@ -62,16 +62,16 @@ func TestTemplResponsesUseLaravelsResponseLifecycle(t *testing.T) {
 		options.Routes.Web = func(route *routing.Router, cfg *config.Config) {
 			webRoutes(route, cfg)
 			route.Get("/test-response", func(r *web.Request) *web.Response {
-				return laraveltempl.Render(r, views.Welcome("Taylor", nil)).
+				return templ.Render(r, views.Welcome("Taylor", nil)).
 					WithStatus(http.StatusAccepted).
 					WithHeader("X-Renderer", "templ")
 			})
 			route.Get("/test-render-failure", func(r *web.Request) *web.Response {
-				component := templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+				component := gotempl.ComponentFunc(func(_ context.Context, w io.Writer) error {
 					_, _ = io.WriteString(w, "<p>Partial component output</p>")
 					return failure
 				})
-				return laraveltempl.Render(r, component)
+				return templ.Render(r, component)
 			})
 		}
 	}))

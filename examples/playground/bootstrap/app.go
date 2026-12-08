@@ -1,7 +1,7 @@
 package bootstrap
 
 import (
-	"example.com/laravel-go-templ"
+	"github.com/f24aalam/laravel-go-templ"
 	laravel "go.laravel.com"
 
 	"app/resources"
@@ -10,7 +10,7 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
-		Packages: []laravel.Package{laraveltempl.New()},
+		Packages: []laravel.Package{templ.New()},
 		Routes: laravel.Routes{
 			Web:    routes.Web,
 			Health: "/up",
