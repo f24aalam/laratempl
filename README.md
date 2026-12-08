@@ -74,27 +74,45 @@ The Laravel Go CLI forwards application commands to the Laravel application. Fro
 
 `templ:install` uses Go to install the official CLI in `.tools/templ-v0.3.960/` and reuses a matching installation. Add `.tools/` to the application's Git ignore rules. Setup leaves the application's source and module files untouched. Generation and formatting resolve paths from the Laravel application's base directory and use templ's recursive discovery by default. A Laravel convention is to group templates under `resources/views/components/`, `resources/views/layouts/` and `resources/views/pages/`. Keep Go package and directory names consistent with the application's imports. [templ CLI](https://templ.guide/developer-tools/cli/)
 
-## First generation and recovery
+## Known Laravel CLI Limitations
 
-Both `laravel templ:generate` and `go run . templ:generate` require a compilable application. If a checkout has missing, invalid, or stale generated Go files, run the official CLI directly from the application root. This works before Laravel can boot and is safe to use in CI.
+### Template generation before application compilation
+
+Laravel Go compiles the application before running package-registered console commands. If generated `*_templ.go` files are missing or invalid, `laravel templ:generate` may fail before the command can execute. Run the official generator directly from the application directory to recover or generate views in CI.
 
 ```sh
 go run github.com/a-h/templ/cmd/templ@v0.3.960 generate
 ```
 
-Commit the playground's generated `*_templ.go` files alongside their source templates. Run generation outside watch mode before committing to verify the normal build output.
-
-## Development workflow
-
-On Unix, run a single watcher and standalone Laravel server from the application directory.
+If you already ran `templ:install`, you can run the installed binary directly.
 
 ```sh
-go run . templ:watch --serve
+.tools/templ-v0.3.960/templ generate
 ```
 
-This uses templ's built-in watch mode with Laravel's `go run . serve` command. Template edits regenerate components, and templ restarts the server when generated Go or watched application source changes require a rebuild. Refresh the browser to see changes. Restart the watcher after changing `.env` so Laravel reloads the environment. Press Ctrl+C to stop the watcher and the server it started. [templ live reload](https://templ.guide/developer-tools/live-reload/)
+Once generation succeeds, return to the standard Laravel commands.
 
-Laravel Go v0.2.0 exposes no package hook for adding this generator to `laravel dev`. If your application already uses `laravel dev` for a server, queue, or frontend assets, run `go run . templ:watch` in a second terminal. The watcher updates the generated Go files, which Laravel's dev process can pick up. Use the same two-terminal setup on Windows. For an application without the `laravel dev` frontend configuration, start the standalone server with `go run . serve` and restart it after changes that require rebuilding. [Laravel Go development](https://laravel.com/go/docs/development)
+Commit the playground's generated `*_templ.go` files alongside their source templates. Run generation outside watch mode before committing to verify the normal build output.
+
+### Development workflow
+
+Laravel Go v0.2.0 has no documented package extension API for registering additional processes within `laravel dev`. Run the standalone watcher in a second terminal alongside your existing development workflow. The watcher updates generated Go files, which Laravel's dev process can pick up. [Laravel Go development](https://laravel.com/go/docs/development)
+
+```sh
+laravel templ:watch
+```
+
+On Unix, you can also run the watcher and standalone Laravel server together from the application directory.
+
+```sh
+laravel templ:watch --serve
+```
+
+Use `go run . templ:watch` or `go run . templ:watch --serve` if the Laravel CLI is unavailable. With `--serve`, templ restarts the server when generated Go or watched application source changes require a rebuild. Refresh the browser to see changes. Restart the watcher after changing `.env` so Laravel reloads the environment. Press Ctrl+C to stop the watcher and the server it started. [templ live reload](https://templ.guide/developer-tools/live-reload/)
+
+On Windows, run the watcher and the development server in separate terminals. If the application uses the standalone server, start it with `go run . serve` and restart it when changes require a rebuild.
+
+We intend to adopt native CLI and development workflow extension points as Laravel Go makes them available.
 
 ## Playground
 
@@ -137,6 +155,6 @@ Keep changes focused and include regression tests for behavior changes. Format G
 
 ## Limitations
 
-Buffered rendering uses memory proportional to the output size. Laravel native view helpers work through Laravel's view engine. Automatic templ generation inside `laravel dev` remains future work. The package supplies the console and rendering integration described above.
+Buffered rendering uses memory proportional to the output size. Laravel native view helpers work through Laravel's view engine.
 
 Licensed under the [MIT License](LICENSE). The [playground scaffold's license notice](examples/playground/LICENSE.md) is included with the example.
