@@ -6,10 +6,10 @@ import (
 )
 
 templ Welcome(name string, features []string) {
-	@layouts.App("Laravel Go + templ") {
+	@layouts.App("LaraTempl") {
 		<main>
 			if name == "" {
-				<h1>Laravel Go + templ</h1>
+				<h1>LaraTempl</h1>
 				<ul>
 					for _, feature := range features {
 						<li>{ feature }</li>
@@ -19,6 +19,7 @@ templ Welcome(name string, features []string) {
 				<h1>Hello, { name }!</h1>
 			}
 			@components.Button("Open the native view", templ.URL("/native"))
+			<p><a href="/contact">Open the contact form</a></p>
 		</main>
 	}
 }

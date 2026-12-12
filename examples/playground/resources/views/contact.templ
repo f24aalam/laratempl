@@ -1,0 +1,44 @@
+package views
+
+import (
+	"app/resources/views/components"
+	"app/resources/views/layouts"
+
+	"github.com/f24aalam/laratempl"
+)
+
+templ Contact() {
+	@layouts.App("Contact | LaraTempl") {
+		<main>
+			<h1>Contact</h1>
+			@components.RequestPath()
+			<section>
+				<h2>Send a message</h2>
+				@contactForm(false)
+			</section>
+			<section>
+				<h2>Update a message (PUT)</h2>
+				@contactForm(true)
+			</section>
+		</main>
+	}
+}
+
+templ contactForm(update bool) {
+	<form method="POST" action="/contact">
+		if update {
+			@laratempl.Method("PUT")
+		}
+		@laratempl.CSRF()
+		<p><label>Name <input type="text" name="name"/></label></p>
+		<p><label>Email <input type="email" name="email"/></label></p>
+		<p><label>Message <textarea name="message"></textarea></label></p>
+		<button type="submit">
+			if update {
+				Update
+			} else {
+				Submit
+			}
+		</button>
+	</form>
+}

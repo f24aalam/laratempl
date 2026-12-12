@@ -1,4 +1,4 @@
-package templ_test
+package laratempl_test
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	"time"
 
 	templruntime "github.com/a-h/templ/runtime"
-	"github.com/f24aalam/laravel-go-templ"
+	"github.com/f24aalam/laratempl"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/console"
@@ -197,7 +197,7 @@ func TestTemplGenerationBootstrapsUnbuildableModule(t *testing.T) {
 func commandOptions(dir string) laravel.Options {
 	return laravel.Options{
 		Env:      config.NewEnv(map[string]string{"OTEL_SDK_DISABLED": "true"}),
-		Packages: []laravel.Package{templ.New()},
+		Packages: []laravel.Package{laratempl.New()},
 		Configure: func(cfg *config.Config, _ *config.Env) {
 			cfg.App.BasePath = dir
 		},

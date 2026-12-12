@@ -1,4 +1,4 @@
-module github.com/f24aalam/laravel-go-templ
+module github.com/f24aalam/laratempl
 
 go 1.27
 

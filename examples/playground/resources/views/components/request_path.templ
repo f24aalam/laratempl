@@ -1,0 +1,9 @@
+package components
+
+import "github.com/f24aalam/laratempl"
+
+templ RequestPath() {
+	if request, ok := laratempl.Request(ctx); ok {
+		<p>Request path: { request.URL.Path }</p>
+	}
+}

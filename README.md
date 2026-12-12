@@ -1,6 +1,6 @@
-# Laravel Go templ
+# LaraTempl
 
-Laravel Go templ renders [templ](https://templ.guide/) components from Laravel Go handlers and registers console commands for the official templ CLI. It uses the original templ engine and component interface. The integration is experimental while Laravel Go is in beta.
+LaraTempl renders templ components from Laravel Go handlers, gives components access to the current request, and exposes Laravel's native form security conventions. It also registers Laravel console commands for the official templ CLI. [Repository](https://github.com/f24aalam/laratempl) · [templ documentation](https://templ.guide/)
 
 | Dependency | Supported version |
 | --- | --- |
@@ -10,24 +10,24 @@ Laravel Go templ renders [templ](https://templ.guide/) components from Laravel G
 
 ## Add it to an application
 
-From the application module, use a Git revision containing the correctly named Go module. Replace `REVISION` with its commit SHA or tag.
+From your application's Go module, install LaraTempl from the repository's `main` branch. To pin a specific version, replace `main` with a commit SHA or tag.
 
 ```sh
-go get github.com/f24aalam/laravel-go-templ@REVISION
+go get github.com/f24aalam/laratempl@main
 ```
 
-To develop against a local checkout before that revision is available remotely, use a local replacement.
+To develop against a local checkout, use a local replacement.
 
 ```sh
-go mod edit -replace github.com/f24aalam/laravel-go-templ=../laravel-go-templ
-go get github.com/f24aalam/laravel-go-templ@v0.0.0
+go mod edit -replace github.com/f24aalam/laratempl=../laratempl
+go get github.com/f24aalam/laratempl@v0.0.0
 ```
 
-In the application's `bootstrap/app.go`, import `"github.com/f24aalam/laravel-go-templ"` and add the package to the existing `laravel.Options.Packages` field.
+In the application's `bootstrap/app.go`, import `"github.com/f24aalam/laratempl"` and add the package to the existing `laravel.Options.Packages` field.
 
 ```go
 Packages: []laravel.Package{
-    templ.New(),
+    laratempl.New(),
 },
 ```
 
@@ -39,27 +39,54 @@ package welcome
 import (
     "app/resources/views"
 
-    "github.com/f24aalam/laravel-go-templ"
+    "github.com/f24aalam/laratempl"
     "go.laravel.com/web"
 )
 
 func Show(r *web.Request) *web.Response {
-    return templ.Render(r, views.Welcome())
+    return laratempl.Render(r, views.Welcome())
 }
 ```
 
-`Render` passes the HTTP request context to the component and returns a Laravel HTML response. Use Laravel's `WithStatus` and `WithHeader` methods to customize it. Rendering is buffered per request. Laravel handles errors, including a nil component interface, and receives the HTML only after successful rendering. You can use `Render` independently of console registration.
+`Render` accepts a `templ.Component` and returns a native Laravel HTML response. Use `WithStatus` and `WithHeader` to customize it. Rendering is buffered per request. Laravel handles failures, including a nil component interface, and receives the HTML only after successful rendering. You can use `Render` independently of console registration.
 
-When both packages appear in one Go file, alias the original templ runtime.
+The Laravel integration imports as `laratempl`, and the original runtime imports as `templ`. Both names can be used together in generated component files.
 
-```go
-import (
-    gotempl "github.com/a-h/templ"
-    "github.com/f24aalam/laravel-go-templ"
-)
+## Request context
+
+`laratempl.Request(ctx)` returns the original Laravel request available during `laratempl.Render`, including in nested components and layouts. The render context inherits the HTTP request's values, cancellation, and deadline. The accessor returns `nil, false` outside a LaraTempl render. Pass business data through typed component parameters.
+
+```templ
+package views
+
+import "github.com/f24aalam/laratempl"
+
+templ RequestInformation() {
+    if request, ok := laratempl.Request(ctx); ok {
+        <p>{ request.URL.Path }</p>
+    }
+}
 ```
 
-Supply a `gotempl.Component` directly to `templ.Render`.
+## Forms and native security
+
+```templ
+package views
+
+import "github.com/f24aalam/laratempl"
+
+templ EditContact() {
+    <form method="POST" action="/contact">
+        @laratempl.Method("PUT")
+        @laratempl.CSRF()
+        <button type="submit">Update</button>
+    </form>
+}
+```
+
+- **CSRF.** Laravel Go v0.2.0's default web middleware accepts GET, HEAD, and OPTIONS, checks `Sec-Fetch-Site` for same-origin submissions, and falls back to the session token in `_token`, `X-CSRF-TOKEN`, or `X-XSRF-TOKEN`. When the Fetch Metadata check fails, a valid token still permits the request. A missing or mismatched fallback token yields HTTP 419. With Laravel's `OriginOnly` option, omit the CSRF field. Laravel returns 403 for a Fetch Metadata mismatch in that mode. [Laravel Go CSRF protection](https://laravel.com/go/docs/csrf)
+- **`laratempl.CSRF()`.** Use it in forms that submit to your application on routes with the default web middleware. It renders the escaped session token in a hidden `_token` field. A missing request, session, or token returns a render error and writes no field.
+- **`laratempl.Method(method)`.** Use it in a POST form for a PUT, PATCH, or DELETE route. The helper accepts those methods case-insensitively and emits the uppercase value in a hidden `_method` field. Other values return a render error and write no field. Laravel's default global middleware applies the override before routing, and the web route still runs its CSRF middleware. Place the field before file inputs in multipart forms. [Laravel Go routing](https://laravel.com/go/docs/routing)
 
 ## Console commands
 
@@ -92,7 +119,7 @@ If you already ran `templ:install`, you can run the installed binary directly.
 
 Once generation succeeds, return to the standard Laravel commands.
 
-Commit the playground's generated `*_templ.go` files alongside their source templates. Run generation outside watch mode before committing to verify the normal build output.
+Commit the playground's generated `*_templ.go` files alongside their source templates. Run generation outside watch mode from `examples/playground` to match the relative source paths used by CI.
 
 ### Development workflow
 
@@ -129,7 +156,7 @@ go run . templ:generate
 go run . templ:watch --serve
 ```
 
-With the standalone server running, open the welcome page, typed greeting, or native Laravel view. [Welcome](http://localhost:8000/) · [Greeting](http://localhost:8000/hello/Ada) · [Native view](http://localhost:8000/native)
+With the standalone server running, open the contact page. Its nested request component displays `/contact`. The first form sends a POST and the second sends a POST that Laravel routes as a PUT. Both include the native CSRF field and return a simple success message. [Contact](http://localhost:8000/contact) · [Welcome](http://localhost:8000/) · [Greeting](http://localhost:8000/hello/Ada) · [Native view](http://localhost:8000/native)
 
 The playground is an independent Go module with a replacement pointing to the repository root. It uses in-memory sessions and needs no frontend tooling. Run `go run . list` to discover the commands or `go run . templ:fmt` to format the playground templates.
 
@@ -143,6 +170,8 @@ go vet ./...
 (cd examples/playground && go test ./... && go vet ./... && go build ./...)
 ```
 
+The playground feature suite uses Laravel's HTTP test client and real middleware. It clears the client's default same-origin Fetch Metadata header to exercise the token fallback, checks rejection of missing, invalid, and cross-session tokens, and submits a POST form override to the PUT route.
+
 Run `go test -race ./...` in both modules on platforms supported by the Go race detector. To run the root tests that exercise the real templ CLI, provide an absolute path to the pinned executable. The ordinary test suite needs no network access for command tests. Provisioning the executable may require downloading the CLI's Go dependencies.
 
 ```sh
@@ -155,6 +184,6 @@ Keep changes focused and include regression tests for behavior changes. Format G
 
 ## Limitations
 
-Buffered rendering uses memory proportional to the output size. Laravel native view helpers work through Laravel's view engine.
+Buffered rendering uses memory proportional to the output size. Other Laravel native view helpers are available through Laravel's view engine.
 
 Licensed under the [MIT License](LICENSE). The [playground scaffold's license notice](examples/playground/LICENSE.md) is included with the example.

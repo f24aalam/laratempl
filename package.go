@@ -1,8 +1,9 @@
-// Package templ renders templ components as Laravel Go responses.
-package templ
+// Package laratempl renders templ components as Laravel Go responses and
+// exposes request and form helpers to components.
+package laratempl
 
 import (
-	"github.com/f24aalam/laravel-go-templ/internal/commands"
+	"github.com/f24aalam/laratempl/internal/commands"
 	laravel "go.laravel.com"
 )
 

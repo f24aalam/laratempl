@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/a-h/templ v0.3.960
-	github.com/f24aalam/laravel-go-templ v0.0.0
+	github.com/f24aalam/laratempl v0.0.0
 	go.laravel.com v0.2.0
 )
 
@@ -42,4 +42,4 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/f24aalam/laravel-go-templ => ../..
+replace github.com/f24aalam/laratempl => ../..

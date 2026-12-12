@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"testing"
 
-	gotempl "github.com/a-h/templ"
-	"github.com/f24aalam/laravel-go-templ"
+	"github.com/a-h/templ"
+	"github.com/f24aalam/laratempl"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
@@ -26,8 +26,8 @@ func TestTheWelcomePageRenders(t *testing.T) {
 	client.Get("/").AssertOK().
 		AssertHeader("Content-Type", "text/html; charset=utf-8").
 		AssertSeeHTML(`<html lang="en">`).
-		AssertSeeHTML("<title>Laravel Go + templ</title>").
-		AssertSeeHTML("<h1>Laravel Go + templ</h1>").
+		AssertSeeHTML("<title>LaraTempl</title>").
+		AssertSeeHTML("<h1>LaraTempl</h1>").
 		AssertSeeHTML("<li>Typed components</li>").
 		AssertSeeHTML("<li>Reusable layouts</li>").
 		AssertSeeHTML("<li>Automatic HTML escaping</li>").
@@ -62,16 +62,16 @@ func TestTemplResponsesUseLaravelsResponseLifecycle(t *testing.T) {
 		options.Routes.Web = func(route *routing.Router, cfg *config.Config) {
 			webRoutes(route, cfg)
 			route.Get("/test-response", func(r *web.Request) *web.Response {
-				return templ.Render(r, views.Welcome("Taylor", nil)).
+				return laratempl.Render(r, views.Welcome("Taylor", nil)).
 					WithStatus(http.StatusAccepted).
 					WithHeader("X-Renderer", "templ")
 			})
 			route.Get("/test-render-failure", func(r *web.Request) *web.Response {
-				component := gotempl.ComponentFunc(func(_ context.Context, w io.Writer) error {
+				component := templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 					_, _ = io.WriteString(w, "<p>Partial component output</p>")
 					return failure
 				})
-				return templ.Render(r, component)
+				return laratempl.Render(r, component)
 			})
 		}
 	}))
