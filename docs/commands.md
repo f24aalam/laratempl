@@ -27,6 +27,8 @@ The Laravel Go CLI forwards application commands to the Laravel application. Fro
 | `laravel templ:watch [--serve]` | `go run . templ:watch [--serve]` | Regenerate on changes and optionally run the standalone Laravel server |
 | `laravel templ:fmt [PATH]` | `go run . templ:fmt [PATH]` | Format templates in the project, a directory, or a single file |
 
-`templ:install` uses Go to install the official CLI in `.tools/templ-v0.3.1118/` and reuses a matching installation. Add `.tools/` to the application's Git ignore rules. Setup leaves the application's source and module files untouched. Generation and formatting resolve paths from the Laravel application's base directory and use templ's recursive discovery by default. A Laravel convention is to group templates under `resources/views/components/`, `resources/views/layouts/` and `resources/views/pages/`. Keep Go package and directory names consistent with the application's imports. [templ CLI](https://templ.guide/developer-tools/cli/)
+`templ:install` runs `go get -tool` from the application's module and records the compiler in `go.mod`. It uses v0.3.1118 or the application's already selected newer templ version. The compiler and runtime ship in the same Go module, so Go selects a single version for both. Commit `go.mod` and `go.sum` after installing.
+
+Use `go tool templ generate` and `go tool templ fmt` directly, or run the Laravel wrappers from a buildable application. `laravel templ:generate --file FILE` generates one template. `laravel templ:fmt [PATH]` formats a specific file or directory, and defaults to the module's application directory. `laravel templ:watch` delegates to `go tool templ generate --watch`. On Unix, add `--serve` to have templ run and restart the Laravel server.
 
 See [CLI limitations](limitations.md) for the bootstrap-safe generation command and running watchers in separate terminals.

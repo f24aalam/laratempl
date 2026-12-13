@@ -2,35 +2,34 @@ package commands
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io/fs"
-	"path/filepath"
 
 	"go.laravel.com/console"
+	"golang.org/x/mod/semver"
 )
 
 type Install struct{}
 
 func (Install) Name() string        { return "templ:install" }
-func (Install) Description() string { return "Install the pinned templ CLI for this application" }
+func (Install) Description() string { return "Register the templ compiler as a Go tool dependency" }
 
 func (Install) Run(ctx context.Context, c *console.Console) error {
-	path := toolPath(ctx)
-	switch err := checkTool(path); {
-	case err == nil:
-		c.Info("templ " + toolVersion + " is already installed.")
-		return nil
-	case !errors.Is(err, fs.ErrNotExist):
+	// The tool and runtime share one module and therefore one selected
+	// version. Avoid an explicit downgrade if the application selects more.
+	selected, err := goOutput(ctx, "list", "-m", "-mod=readonly", "-f",
+		`{{if eq .Path "github.com/a-h/templ"}}{{.Version}}{{end}}`, "github.com/a-h/templ...")
+	if err != nil {
 		return err
+	}
+	version := toolVersion
+	if semver.Compare(selected, version) > 0 {
+		version = selected
 	}
 
-	if _, err := toolRunner(c).Env("GOBIN", filepath.Dir(path)).Run(ctx, "go", "install", toolPackage+"@"+toolVersion); err != nil {
-		return processError(fmt.Errorf("install templ %s with Go: %w", toolVersion, err))
+	_, err = toolRunner(ctx, c).Run(ctx, "go", "get", "-tool", toolPackage+"@"+version)
+	if err != nil {
+		return processError(fmt.Errorf("register templ %s with Go: %w", version, err))
 	}
-	if err := checkTool(path); err != nil {
-		return err
-	}
-	c.Success("Installed templ " + toolVersion + ".")
+	c.Success("Registered templ " + version + " as a Go tool.")
 	return nil
 }

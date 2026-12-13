@@ -21,14 +21,11 @@ jobs:
       - name: Download playground dependencies
         working-directory: examples/playground
         run: go mod download
-      - name: Install the pinned templ CLI
-        run: |
-          GOBIN="$RUNNER_TEMP/templ-bin" go install github.com/a-h/templ/cmd/templ@v0.3.1118
-          echo "TEMPL_TEST_BIN=$RUNNER_TEMP/templ-bin/templ" >> "$GITHUB_ENV"
       - name: Generate playground views without compiling Laravel
         working-directory: examples/playground
         run: |
-          "$TEMPL_TEST_BIN" generate
+          test "$(go tool templ version)" = "$(go list -m -f '{{.Version}}' github.com/a-h/templ)"
+          go tool templ generate
       - name: Verify generated views
         run: |
           git diff --exit-code -- examples/playground/resources/views
@@ -43,7 +40,7 @@ jobs:
       - name: Check templ formatting
         working-directory: examples/playground
         run: |
-          "$TEMPL_TEST_BIN" fmt -fail .
+          go tool templ fmt -fail .
       - name: Vet package
         run: go vet ./...
       - name: Vet playground

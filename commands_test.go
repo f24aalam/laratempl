@@ -37,43 +37,54 @@ func TestTemplCommandDiscoveryAndUsage(t *testing.T) {
 	client.Command("templ:install unexpected").AssertExitCode(2)
 }
 
-func TestMissingAndInvalidTemplTool(t *testing.T) {
+func TestMissingTemplTool(t *testing.T) {
 	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "go.mod"), []byte("module example.test/consumer\n\ngo 1.27.5\n"), 0o644)
 	client := laraveltest.New(t, commandOptions(dir))
 	for _, name := range []string{"templ:generate", "templ:fmt", "templ:watch"} {
 		client.Command(name).AssertExitCode(1).AssertErrorOutputContains("Run templ:install")
-	}
-
-	t.Setenv("PATH", t.TempDir())
-	client.Command("templ:install").AssertExitCode(1).AssertErrorOutputContains("install templ v0.3.1118 with Go")
-	path := localTool(dir)
-	writeFile(t, path, []byte("invalid templ executable"), 0o755)
-	client.Command("templ:generate").AssertExitCode(1).AssertErrorOutputContains("invalid templ tool")
-	client.Command("templ:install").AssertExitCode(1).AssertErrorOutputContains("invalid templ tool")
-	if got := readFile(t, path); got != "invalid templ executable" {
-		t.Fatal("install changed the existing file")
 	}
 }
 
 func TestTemplInstallIsIdempotent(t *testing.T) {
 	dir := t.TempDir()
-	installTestTool(t, dir)
-	template := filepath.Join(dir, "resources", "views", "welcome.templ")
-	writeFile(t, template, []byte(source), 0o644)
-	t.Setenv("PATH", t.TempDir())
-
+	mod := filepath.Join(dir, "go.mod")
+	writeFile(t, mod, []byte("module example.test/consumer\n\ngo 1.27.5\n"), 0o644)
 	client := laraveltest.New(t, commandOptions(dir))
-	for range 2 {
-		client.Command("templ:install").AssertSuccessful().AssertErrorOutputContains("already installed")
+	client.Command("templ:install").AssertSuccessful()
+	registered := readFile(t, mod)
+	if !strings.Contains(registered, "tool github.com/a-h/templ/cmd/templ") ||
+		!strings.Contains(registered, "github.com/a-h/templ v0.3.1118") {
+		t.Fatalf("templ tool or version missing from go.mod:\n%s", registered)
 	}
-	if readFile(t, template) != source {
-		t.Fatal("install changed an existing template")
+	sums := readFile(t, filepath.Join(dir, "go.sum"))
+	client.Command("templ:install").AssertSuccessful()
+	if readFile(t, mod) != registered || readFile(t, filepath.Join(dir, "go.sum")) != sums {
+		t.Fatal("repeated registration changed the module files")
+	}
+}
+
+func TestTemplInstallKeepsNewerRuntime(t *testing.T) {
+	dir := t.TempDir()
+	// A local module makes this test independent of future templ releases.
+	writeFile(t, filepath.Join(dir, "templ", "go.mod"),
+		[]byte("module github.com/a-h/templ\n\ngo 1.27.5\n"), 0o644)
+	writeFile(t, filepath.Join(dir, "templ", "cmd", "templ", "main.go"),
+		[]byte("package main\nfunc main() {}\n"), 0o644)
+	mod := filepath.Join(dir, "go.mod")
+	writeFile(t, mod, []byte("module example.test/consumer\n\ngo 1.27.5\n\n"+
+		"require github.com/a-h/templ v0.3.9999\nreplace github.com/a-h/templ => ./templ\n"), 0o644)
+
+	laraveltest.New(t, commandOptions(dir)).Command("templ:install").AssertSuccessful()
+	registered := readFile(t, mod)
+	if !strings.Contains(registered, "github.com/a-h/templ v0.3.9999") ||
+		!strings.Contains(registered, "tool github.com/a-h/templ/cmd/templ") {
+		t.Fatalf("registration changed the selected runtime:\n%s", registered)
 	}
 }
 
 func TestTemplGenerateAndFormatInApplicationDirectory(t *testing.T) {
 	dir := t.TempDir()
-	installTestTool(t, dir)
 	writeFixtureModule(t, dir)
 	client := laraveltest.New(t, commandOptions(dir))
 
@@ -121,7 +132,6 @@ func TestTemplWatchStopsOnCancellation(t *testing.T) {
 		t.Skip("templ watch file cleanup requires a shutdown signal")
 	}
 	dir := t.TempDir()
-	installTestTool(t, dir)
 	writeFixtureModule(t, dir)
 	t.Setenv("TEMPL_DEV_MODE_ROOT", t.TempDir())
 	template := filepath.Join(dir, "views", "welcome.templ")
@@ -170,7 +180,6 @@ func TestTemplWatchStopsOnCancellation(t *testing.T) {
 
 func TestTemplGenerationBootstrapsUnbuildableModule(t *testing.T) {
 	dir := t.TempDir()
-	tool := installTestTool(t, dir)
 	writeFixtureModule(t, dir)
 	writeFile(t, filepath.Join(dir, "views", "welcome.templ"), []byte(source), 0o644)
 	writeFile(t, filepath.Join(dir, "main.go"), []byte("package main\nimport \"example.test/consumer/views\"\nfunc main() { _ = views.Welcome() }\n"), 0o644)
@@ -186,7 +195,7 @@ func TestTemplGenerationBootstrapsUnbuildableModule(t *testing.T) {
 	if output, err := run(goTool, "build", "-buildvcs=false", "./..."); err == nil || !strings.Contains(string(output), "example.test/consumer/views") {
 		t.Fatalf("build should fail when generated Go is absent: %v\n%s", err, output)
 	}
-	if output, err := run(tool, "generate"); err != nil {
+	if output, err := run(goTool, "tool", "templ", "generate"); err != nil {
 		t.Fatalf("independent generation: %v\n%s", err, output)
 	}
 	if output, err := run(goTool, "build", "-buildvcs=false", "./..."); err != nil {
@@ -204,33 +213,10 @@ func commandOptions(dir string) laravel.Options {
 	}
 }
 
-func localTool(dir string) string {
-	name := "templ"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	return filepath.Join(dir, ".tools", "templ-v0.3.1118", name)
-}
-
-func installTestTool(t *testing.T, dir string) string {
-	t.Helper()
-	tool := os.Getenv("TEMPL_TEST_BIN")
-	if tool == "" {
-		t.Skip("set TEMPL_TEST_BIN to the pinned templ executable to exercise the real CLI")
-	}
-	data, err := os.ReadFile(tool)
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := localTool(dir)
-	writeFile(t, path, data, 0o755)
-	return path
-}
-
 func writeFixtureModule(t *testing.T, dir string) {
 	t.Helper()
-	writeFile(t, filepath.Join(dir, "go.mod"), []byte("module example.test/consumer\n\ngo 1.27\n\nrequire github.com/a-h/templ v0.3.1118\n"), 0o644)
-	writeFile(t, filepath.Join(dir, "go.sum"), []byte(readFile(t, "go.sum")), 0o644)
+	writeFile(t, filepath.Join(dir, "go.mod"), []byte("module example.test/consumer\n\ngo 1.27.5\n"), 0o644)
+	laraveltest.New(t, commandOptions(dir)).Command("templ:install").AssertSuccessful()
 }
 
 func writeFile(t *testing.T, path string, data []byte, mode os.FileMode) {
@@ -290,7 +276,6 @@ func TestScaffoldCommands(t *testing.T) {
 
 func TestScaffoldCompilesInConsumer(t *testing.T) {
 	dir := t.TempDir()
-	tool := installTestTool(t, dir)
 	writeFixtureModule(t, dir)
 	client := laraveltest.New(t, commandOptions(dir))
 	for _, command := range []string{"make:component Forms/APIInput", "make:layout App", "make:view Admin/Users"} {
@@ -298,7 +283,7 @@ func TestScaffoldCompilesInConsumer(t *testing.T) {
 	}
 	client.Command("templ:generate").AssertSuccessful()
 
-	for _, command := range [][]string{{tool, "fmt", "-fail", "."}, {"go", "build", "-mod=mod", "./..."}} {
+	for _, command := range [][]string{{"go", "tool", "templ", "fmt", "-fail", "."}, {"go", "build", "-mod=mod", "./..."}} {
 		cmd := exec.CommandContext(t.Context(), command[0], command[1:]...)
 		cmd.Dir = dir
 		if output, err := cmd.CombinedOutput(); err != nil {

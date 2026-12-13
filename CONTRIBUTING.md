@@ -2,18 +2,16 @@
 
 Use Go 1.27.5 or later. Use Node.js 24 for the playground frontend. The Go suites can run independently of Node.js. LaraTempl integrates Laravel Go and templ and delegates their framework and compiler behavior to those upstream projects.
 
-Clone the repository, run `go mod download` in both the root and `examples/playground`, and install the same compiler version that CI uses.
+Clone the repository and run `go mod download` in both the root and `examples/playground`.
 
 ```sh
-GOBIN="$PWD/.tools/templ-v0.3.1118" go install github.com/a-h/templ/cmd/templ@v0.3.1118
-export TEMPL_TEST_BIN="$PWD/.tools/templ-v0.3.1118/templ"
 go test ./...
 go test -race ./...
 go vet ./...
 (cd examples/playground && go test ./... && go test -race ./... && go vet ./... && go build ./...)
 ```
 
-Format changed Go files with `gofmt`. From `examples/playground`, use `"$TEMPL_TEST_BIN" fmt .` and `"$TEMPL_TEST_BIN" generate` and include generated Go alongside its templates. Run scaffolding checks in temporary directories and avoid committing generated demo pages, build outputs, or local environment files.
+Format changed Go files with `gofmt`. From `examples/playground`, use `go tool templ fmt .` and `go tool templ generate`, then include generated Go alongside its templates. Run scaffolding checks in temporary directories and keep generated demo pages, build outputs, and local environment files out of Git.
 
 ## Playground
 

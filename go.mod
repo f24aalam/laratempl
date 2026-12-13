@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/a-h/templ v0.3.1118
 	go.laravel.com v0.3.0
+	golang.org/x/mod v0.43.0
 )
 
 require (

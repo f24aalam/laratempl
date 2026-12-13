@@ -11,3 +11,4 @@
 - Upgraded Laravel Go from v0.2.0 to v0.3.0 and templ from v0.3.960 to v0.3.1118. Go stays at 1.27.5.
 - Adopted Laravel's native HTTP 403 CSRF mismatch response and `X-CSRF-Error: token-mismatch` header in place of HTTP 419. Application user models now implement Laravel's `auth.Authenticatable`.
 - Added a concise quick start, detailed Markdown guides, and contribution instructions.
+- Moved the templ compiler to Go's native tool dependencies and retained the Laravel command wrappers.

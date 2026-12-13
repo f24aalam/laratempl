@@ -12,6 +12,7 @@ Use Go 1.27.5 with Laravel Go v0.3.0. In your application module, run:
 
 ```sh
 go get github.com/f24aalam/laratempl
+go get -tool github.com/a-h/templ/cmd/templ@v0.3.1118
 ```
 
 Import `github.com/f24aalam/laratempl` in your bootstrap code and add the package to your existing `laravel.Options`.
@@ -24,10 +25,9 @@ Packages: []laravel.Package{
 
 ## Render your first component
 
-From your application's directory, install the pinned templ compiler and create a view.
+From your application's directory, create a view.
 
 ```sh
-laravel templ:install
 laravel make:view Home
 ```
 
@@ -41,7 +41,7 @@ templ Home() {
 }
 ```
 
-Run `laravel templ:generate` to compile this file to Go. In your web route registration, import `app/resources/views` (replace `app` with your module name), `github.com/f24aalam/laratempl`, and `go.laravel.com/web`. Register a route, or change your existing home route's handler.
+Run `go tool templ generate` to compile this file to Go. In your web route registration, import `app/resources/views` (replace `app` with your module name), `github.com/f24aalam/laratempl`, and `go.laravel.com/web`. Register a route, or change your existing home route's handler.
 
 ```go
 route.Get("/", func(r *web.Request) *web.Response {
@@ -58,12 +58,12 @@ Run `go run . serve` and open the application in your browser. Each console comm
 | `laravel make:component Forms/Input` | Create a reusable component |
 | `laravel make:layout App` | Create an HTML layout with a title and children |
 | `laravel make:view Auth/Login` | Create a standalone view |
-| `laravel templ:install` | Install the pinned compiler |
+| `laravel templ:install` | Register templ as a Go tool |
 | `laravel templ:generate` | Generate Go from templates |
 | `laravel templ:watch --serve` | Watch templates and reload the standalone server on Unix |
 | `laravel templ:fmt` | Format templates |
 
-If generated Go is missing and Laravel cannot compile the application, run `go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate` directly.
+Run `go tool templ generate` directly when missing generated files prevent Laravel from compiling.
 
 ## Documentation
 

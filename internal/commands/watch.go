@@ -10,7 +10,6 @@ import (
 	"syscall"
 	"time"
 
-	"go.laravel.com/config"
 	"go.laravel.com/console"
 )
 
@@ -27,22 +26,21 @@ func (w *Watch) Flags(flags *flag.FlagSet) {
 }
 
 func (w *Watch) Run(ctx context.Context, c *console.Console) error {
-	args := []string{"generate", "-watch"}
+	args := []string{"tool", toolPackage, "generate", "--watch"}
 	if w.serve {
 		if runtime.GOOS == "windows" {
 			return console.Usagef("run the watcher and server in separate terminals on Windows")
 		}
 		args = append(args, "-watch-pattern", `[.](go|templ|html)$|[/\\]go[.](mod|sum)$`, "-cmd", "go run . serve")
 	}
-	path := toolPath(ctx)
-	if err := checkTool(path); err != nil {
+	if err := checkTool(ctx); err != nil {
 		return err
 	}
 
-	// Let templ clean up its watch files and any server it started before
-	// the Go exec timeout kills the CLI.
-	cmd := exec.CommandContext(ctx, path, args...)
-	cmd.Dir = config.From(ctx).App.BasePath
+	// Go forwards SIGTERM to templ so it can clean up watch files and stop
+	// the server before the exec timeout kills the Go command.
+	cmd := exec.CommandContext(ctx, "go", args...)
+	cmd.Dir = applicationDir(ctx)
 	cmd.Stdout, cmd.Stderr = c.Stdout(), c.Stderr()
 	if runtime.GOOS != "windows" {
 		cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }

@@ -2,17 +2,13 @@
 
 ## Template generation before application compilation
 
-Laravel CLI v0.5.5 compiles the application before running package-registered console commands. If generated `*_templ.go` files are missing or invalid, `laravel templ:generate` may fail before the command can execute. Run the official generator directly from the application directory to recover or generate views in CI.
+Laravel CLI v0.5.5 compiles the application before forwarding package commands. Use Go directly when missing or invalid generated source prevents the build.
 
 ```sh
-go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate
+go tool templ generate
 ```
 
-If you already ran `templ:install`, you can run the installed binary directly.
-
-```sh
-.tools/templ-v0.3.1118/templ generate
-```
+If the tool is missing, first run `go get -tool github.com/a-h/templ/cmd/templ@v0.3.1118` from the application module. In an emergency, `go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate` runs the pinned compiler without registering it.
 
 Once generation succeeds, return to the standard Laravel commands.
 
