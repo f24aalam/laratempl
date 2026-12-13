@@ -3,12 +3,13 @@ module app
 go 1.27.5
 
 require (
-	github.com/a-h/templ v0.3.960
+	github.com/a-h/templ v0.3.1118
 	github.com/f24aalam/laratempl v0.0.0
-	go.laravel.com v0.2.0
+	go.laravel.com v0.3.0
 )
 
 require (
+	github.com/a-h/parse v0.0.42 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect

@@ -53,7 +53,7 @@ func requestUser[U any](ctx context.Context) (user *U, err error) {
 		return nil, errors.New("laratempl: authentication requires a Laravel request")
 	}
 
-	// Laravel v0.2.0 has no checked guard or user accessor. Convert only the
+	// Laravel v0.3.0 has no checked guard or user accessor. Convert only the
 	// documented guard lookup panics, leaving unexpected faults to Laravel.
 	defer func() {
 		if failure := recover(); failure != nil {

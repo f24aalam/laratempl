@@ -23,7 +23,7 @@ jobs:
         run: go mod download
       - name: Install the pinned templ CLI
         run: |
-          GOBIN="$RUNNER_TEMP/templ-bin" go install github.com/a-h/templ/cmd/templ@v0.3.960
+          GOBIN="$RUNNER_TEMP/templ-bin" go install github.com/a-h/templ/cmd/templ@v0.3.1118
           echo "TEMPL_TEST_BIN=$RUNNER_TEMP/templ-bin/templ" >> "$GITHUB_ENV"
       - name: Generate playground views without compiling Laravel
         working-directory: examples/playground
@@ -66,7 +66,7 @@ jobs:
         working-directory: examples/playground
         run: |
           "$RUNNER_TEMP/playground" list
-          for command in templ:install templ:generate templ:watch templ:fmt; do
+          for command in templ:install templ:generate templ:watch templ:fmt make:component make:layout make:view; do
             "$RUNNER_TEMP/playground" "$command" --help
           done
   frontend:

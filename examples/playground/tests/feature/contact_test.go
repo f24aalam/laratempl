@@ -52,16 +52,16 @@ func TestContactSubmissionsUseNativeCSRFAndMethodSpoofing(t *testing.T) {
 	legacy.Post("/contact", url.Values{"_method": {"PUT"}, "_token": {token}, "message": {"Updated"}}).
 		AssertOK().AssertSee("Message updated.")
 
-	legacy.Post("/contact", nil).AssertStatus(419).AssertDontSee("Message submitted.")
-	legacy.Post("/contact", url.Values{"_token": {"invalid"}}).AssertStatus(419)
+	legacy.Post("/contact", nil).AssertForbidden().AssertHeader("X-CSRF-Error", "token-mismatch").AssertDontSee("Message submitted.")
+	legacy.Post("/contact", url.Values{"_token": {"invalid"}}).AssertForbidden()
 	legacy.Post("/contact", url.Values{"_method": {"PUT"}}).
-		AssertStatus(419).AssertDontSee("Message updated.")
+		AssertForbidden().AssertDontSee("Message updated.")
 	otherBrowser.WithHeader("Sec-Fetch-Site", "").Post("/contact", url.Values{"_token": {token}}).
-		AssertStatus(419)
+		AssertForbidden()
 
 	crossSite := browser.WithHeader("Sec-Fetch-Site", "cross-site").
 		WithHeader("Origin", "https://other.example")
-	crossSite.Post("/contact", nil).AssertStatus(419)
+	crossSite.Post("/contact", nil).AssertForbidden()
 	// A valid session token still passes when Fetch Metadata does not match.
 	crossSite.Post("/contact", withToken(validMessage(), token)).
 		AssertRedirectToRoute("contact.index").AssertOK().AssertSee("Message submitted.")

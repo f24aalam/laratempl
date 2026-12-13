@@ -16,7 +16,7 @@ import (
 
 const (
 	toolPackage = "github.com/a-h/templ/cmd/templ"
-	toolVersion = "v0.3.960"
+	toolVersion = "v0.3.1118"
 )
 
 func toolPath(ctx context.Context) string {

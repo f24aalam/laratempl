@@ -19,5 +19,6 @@ func New() laravel.Package {
 
 func (bridge) Register(r *laravel.Registrar) error {
 	r.Commands(commands.Install{}, &commands.Generate{}, &commands.Watch{}, commands.Format{})
+	r.Commands(commands.Scaffolds()...)
 	return nil
 }

@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased
+
+- Added native Laravel package registration and buffered rendering of typed templ components.
+- Exposed request context, CSRF fields, HTTP method spoofing, named route generation, and route matching in components.
+- Added validation errors, sensitive-input filtering, old form values, typed session reads, and flash messages.
+- Integrated Laravel authentication status, typed current-user access, and policy checks with server-side authorization in the playground.
+- Added native Vite tags, versioned and public asset URL helpers, and CSP nonce access.
+- Added pinned templ installation, generation, formatting, and watch commands, plus `make:component`, `make:layout`, and `make:view` with nested paths and overwrite protection.
+- Upgraded Laravel Go from v0.2.0 to v0.3.0 and templ from v0.3.960 to v0.3.1118. Go stays at 1.27.5.
+- Adopted Laravel's native HTTP 403 CSRF mismatch response and `X-CSRF-Error: token-mismatch` header in place of HTTP 419. Application user models now implement Laravel's `auth.Authenticatable`.
+- Added a concise quick start, detailed Markdown guides, and contribution instructions.

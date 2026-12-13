@@ -34,7 +34,7 @@ func TestAuthorization(t *testing.T) {
 		{"guest", guest, owner("1"), false, true, false},
 		{"missing context", nil, owner("1"), false, false, true},
 		{"missing guard", requestContext(base), owner("1"), false, false, true},
-		{"wrong guard", requestContext(auth.WithUser(base, &struct{ ID string }{"1"})), owner("1"), false, false, true},
+		{"wrong guard", requestContext(auth.WithUser(base, &struct{ authTestUser }{authTestUser{ID: "1"}})), owner("1"), false, false, true},
 		{"nil ability", signedIn, nil, false, false, true},
 		{"policy failure", signedIn, func(context.Context, *authTestUser) error { return failure }, false, false, true},
 	} {

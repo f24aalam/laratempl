@@ -45,7 +45,7 @@ func TestMissingAndInvalidTemplTool(t *testing.T) {
 	}
 
 	t.Setenv("PATH", t.TempDir())
-	client.Command("templ:install").AssertExitCode(1).AssertErrorOutputContains("install templ v0.3.960 with Go")
+	client.Command("templ:install").AssertExitCode(1).AssertErrorOutputContains("install templ v0.3.1118 with Go")
 	path := localTool(dir)
 	writeFile(t, path, []byte("invalid templ executable"), 0o755)
 	client.Command("templ:generate").AssertExitCode(1).AssertErrorOutputContains("invalid templ tool")
@@ -209,7 +209,7 @@ func localTool(dir string) string {
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
-	return filepath.Join(dir, ".tools", "templ-v0.3.960", name)
+	return filepath.Join(dir, ".tools", "templ-v0.3.1118", name)
 }
 
 func installTestTool(t *testing.T, dir string) string {
@@ -229,7 +229,7 @@ func installTestTool(t *testing.T, dir string) string {
 
 func writeFixtureModule(t *testing.T, dir string) {
 	t.Helper()
-	writeFile(t, filepath.Join(dir, "go.mod"), []byte("module example.test/consumer\n\ngo 1.27\n\nrequire github.com/a-h/templ v0.3.960\n"), 0o644)
+	writeFile(t, filepath.Join(dir, "go.mod"), []byte("module example.test/consumer\n\ngo 1.27\n\nrequire github.com/a-h/templ v0.3.1118\n"), 0o644)
 	writeFile(t, filepath.Join(dir, "go.sum"), []byte(readFile(t, "go.sum")), 0o644)
 }
 
@@ -250,4 +250,59 @@ func readFile(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+func TestScaffoldCommands(t *testing.T) {
+	dir := t.TempDir()
+	client := laraveltest.New(t, commandOptions(dir))
+	list := client.Command("list").AssertSuccessful()
+	for _, name := range []string{"make:component", "make:layout", "make:view"} {
+		list.AssertOutputContains(name)
+		client.Command(name + " --help").AssertSuccessful().AssertOutputContains("NAME")
+		client.Command(name).AssertExitCode(2)
+		client.Command(name + " Good Extra").AssertExitCode(2)
+		client.CommandArgs([]string{name, "../Escape"}).AssertExitCode(1).
+			AssertErrorOutputContains("invalid template name")
+	}
+	client.Command("make:component Button").AssertSuccessful()
+	client.Command("make:component Forms/TextInput").AssertSuccessful()
+	client.Command("make:layout Shell/App").AssertSuccessful()
+	client.Command("make:view Auth/Login").AssertSuccessful()
+	client.Command("make:view Dashboard").AssertSuccessful()
+	for path, expected := range map[string]string{
+		"components/button.templ":           "templ Button()",
+		"components/forms/text_input.templ": "templ TextInput()",
+		"layouts/shell/app.templ":           "{ children... }",
+		"auth/login.templ":                  "package auth",
+		"dashboard.templ":                   "<h1>Dashboard</h1>",
+	} {
+		if got := readFile(t, filepath.Join(dir, "resources", "views", path)); !strings.Contains(got, expected) {
+			t.Errorf("%s missing %q: %s", path, expected, got)
+		}
+	}
+	button := filepath.Join(dir, "resources", "views", "components", "button.templ")
+	before := readFile(t, button)
+	client.Command("make:component Button").AssertExitCode(1).AssertErrorOutputContains("already exists")
+	if got := readFile(t, button); got != before {
+		t.Fatal("the command overwrote an existing file")
+	}
+}
+
+func TestScaffoldCompilesInConsumer(t *testing.T) {
+	dir := t.TempDir()
+	tool := installTestTool(t, dir)
+	writeFixtureModule(t, dir)
+	client := laraveltest.New(t, commandOptions(dir))
+	for _, command := range []string{"make:component Forms/APIInput", "make:layout App", "make:view Admin/Users"} {
+		client.Command(command).AssertSuccessful()
+	}
+	client.Command("templ:generate").AssertSuccessful()
+
+	for _, command := range [][]string{{tool, "fmt", "-fail", "."}, {"go", "build", "-mod=mod", "./..."}} {
+		cmd := exec.CommandContext(t.Context(), command[0], command[1:]...)
+		cmd.Dir = dir
+		if output, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v\n%s", command, err, output)
+		}
+	}
 }

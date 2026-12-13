@@ -63,3 +63,7 @@ func TestAuthenticationIsRequestScoped(t *testing.T) {
 		})
 	}
 }
+
+func (u authTestUser) AuthIdentifier() string  { return u.ID }
+func (authTestUser) AuthPassword() string      { return "" }
+func (authTestUser) AuthRememberToken() string { return "" }
