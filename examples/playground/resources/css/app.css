@@ -1,0 +1,9 @@
+nav .active {
+    font-weight: bold;
+}
+
+.playground-marks {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}

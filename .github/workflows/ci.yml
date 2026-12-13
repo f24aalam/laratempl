@@ -69,3 +69,27 @@ jobs:
           for command in templ:install templ:generate templ:watch templ:fmt; do
             "$RUNNER_TEMP/playground" "$command" --help
           done
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/playground
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: examples/playground/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            examples/playground/go.sum
+      - name: Build playground assets
+        run: |
+          npm ci
+          npm run build
+      - name: Serve built assets through Laravel
+        run: LARATEMPL_TEST_VITE_BUILD="$PWD" go test ./tests/feature -run '^TestBuiltFrontend$' -count=1

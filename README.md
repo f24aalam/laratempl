@@ -181,6 +181,34 @@ The pinned framework supports one active guard per request. It has no named guar
 
 **Presentation-layer authorization does not replace server-side enforcement.** Hiding an Edit or Delete control leaves its endpoint callable. Enforce authentication in middleware and authorization in handlers or form authorization methods, for example with `auth.Authenticate{}` and `auth.Authorize`. The consuming application owns identity and credential verification, login, logout, session regeneration, password management, and account management. Application scaffolding remains planned for the separate LaraTempl starter kit. LaraTempl has no dependency on it.
 
+## Vite and public assets
+
+Call `Vite` once in the layout with the CSS and JavaScript entry points configured in the application's Vite plugin. Laravel sees the same application context in nested components.
+
+```templ
+<head>
+    <title>{ title }</title>
+    @laratempl.Vite("resources/css/app.css", "resources/js/app.js")
+</head>
+```
+
+- `Vite(entries ...string) templ.Component` renders Laravel's native script and stylesheet tags. A hot file, normally `public/hot`, selects the Vite development server and adds its client once per call. In production, Laravel reads `public/build/.vite/manifest.json` or `public/build/manifest.json` and emits versioned stylesheets, module preloads, and scripts in native order. It deduplicates production tags and preserves manifest integrity hashes when present.
+- `ViteAsset(ctx context.Context, path string) (templ.SafeURL, error)` resolves a file processed by Vite. Configure the official plugin's `assets` option for images or fonts referenced only from templates. Laravel returns the development URL or the versioned URL rooted in its configured build directory.
+- `Asset(ctx context.Context, path string) (templ.SafeURL, error)` generates a URL for a file served from Laravel's `public` directory. It uses Laravel's URL generator, which uses the current request origin when available and `APP_URL` outside HTTP. It does not look up or hash the file.
+
+```templ
+<img src={ laratempl.ViteAsset(ctx, "resources/images/logo.svg") } alt="Application logo"/>
+<img src={ laratempl.Asset(ctx, "images/public-logo.svg") } alt="Public logo"/>
+```
+
+All three helpers need an application context, such as the inherited context in `laratempl.Render`, a Laravel job or command context, or `client.Context()` in a test. Components rendered directly with one of those contexts can also use the helpers. Pass local paths and keep the hot file and Vite build files under application control. The URL helpers reject unsafe paths and URL schemes. Missing application context, unreadable or invalid manifests, and missing production entries return errors. `laratempl.Render` forwards failures to Laravel and discards partial HTML.
+
+Laravel Go v0.2.0 uses `vite.Vite.BuildDir`, `HotFile`, and `Cache` on its native service. Laravel normally enables caching outside debug mode, so restart the application after replacing its build or switching modes there. The pinned framework has no separate `ASSET_URL` configuration for public URLs or native Vite tags. In production, Vite tags use root-relative URLs. LaraTempl calls the native Vite service directly, so a missing manifest is an error and Laravel's native HTML view helper keeps its own missing-build fallback and debug reload behavior. Frontend builds and HMR are handled by Vite. [Laravel Go v0.2.0 Vite documentation](https://github.com/laravel/go-framework/blob/v0.2.0/docs/vite.md)
+
+### CSP
+
+`CSPNonce(ctx context.Context) string` reads the native nonce, or returns an empty string if the context has none. Use it in a normal templ attribute for application-authored inline scripts. Laravel's Vite tags automatically carry any nonce the application attaches with `vite.WithCSPNonce`. The application owns nonce generation and the matching CSP header. [Laravel Go v0.2.0 nonce implementation](https://github.com/laravel/go-framework/blob/v0.2.0/vite/vite.go)
+
 ## Console commands
 
 The Laravel Go CLI forwards application commands to the Laravel application. From the application directory you can also use `go run .`. Add `--help` to any command for Laravel's usage output. Run the built application binary in scripts that need the exact command exit status, since `go run` wraps application failures. [Laravel Go console](https://laravel.com/go/docs/console)
@@ -236,7 +264,7 @@ We intend to adopt native CLI and development workflow extension points as Larav
 
 ## Playground
 
-Start from the repository root with Go 1.27.5 or later. Create `.env` and generate the application key on first setup. If the playground is already configured, keep its existing `.env` and key.
+Start from the repository root with Go 1.27.5 or later and Node.js 24 for the playground frontend. Create `.env` and generate the application key on first setup. If the playground is already configured, keep its existing `.env` and key.
 
 ```sh
 go mod download
@@ -246,12 +274,32 @@ cp .env.example .env
 go run . key:generate
 go run . templ:install
 go run . templ:generate
+npm ci
+npm run dev
+```
+
+While Vite runs, start the Laravel server and templ watcher in a second terminal.
+
+```sh
+cd examples/playground
 go run . templ:watch --serve
 ```
 
+Open the playground on the origin configured in `APP_URL`. The welcome page loads the Vite CSS and JavaScript, a Vite-managed logo, and an SVG directly from `public/images`.
+
+For a production build, stop Vite so it removes `public/hot`, then build the frontend and Go executable.
+
+```sh
+npm ci
+npm run build
+go build -o app .
+```
+
+Deploy the executable alongside `public/`, including `public/build/manifest.json`, the versioned files under `public/build/assets/`, and public images. Run the executable from that application directory with the application's production environment. The Vite files are served from disk.
+
 With the standalone server running, open the contact page. Its nested request component displays `/contact`. The first form sends a POST and the second sends a POST that Laravel routes as a PUT. Both include the native CSRF field. On the first form, submit a blank name, an invalid email, or a message shorter than five characters to see Laravel redirect back with field errors and old input. Submit valid data to see a success message after the redirect, then reload to see it expire. The PUT form demonstrates method spoofing and returns its original simple update response. Navigation highlights the active named route. [Contact](http://localhost:8000/contact) · [Welcome](http://localhost:8000/) · [Greeting](http://localhost:8000/hello/Ada) · [Native view](http://localhost:8000/native)
 
-The playground is an independent Go module with a replacement pointing to the repository root. It uses in-memory sessions and needs no frontend tooling. Run `go run . list` to discover the commands or `go run . templ:fmt` to format the playground templates.
+The playground is an independent Go module with a replacement pointing to the repository root. It uses in-memory sessions. Its Go tests use temporary Vite fixtures and can run without frontend tooling. Run `go run . list` to discover the commands or `go run . templ:fmt` to format the playground templates.
 
 Open [Authentication demo](http://localhost:8000/auth-demo) to see the guest view. The owner preview endpoint independently enforces Laravel authentication and the same native policy used by the UI. The standalone playground has no sign-in route. Run the feature tests to see owner, signed-in non-owner, and guest behavior, including provider failures, HTML escaping, and isolated browser sessions.
 
@@ -271,6 +319,12 @@ go vet ./...
 ```
 
 The playground feature suite uses Laravel's HTTP test client and real middleware. It clears the client's default same-origin Fetch Metadata header to exercise the token fallback, checks rejection of missing, invalid, and cross-session tokens, and submits a POST form override to the PUT route. It also checks validation redirects, old-input exclusions, escaped messages, one-request flash expiration, and independent browser sessions.
+
+The separate frontend CI job installs the playground's locked npm dependencies, builds with Vite, and uses Laravel's HTTP client to fetch the generated CSS, JavaScript, and SVG plus the public SVG. Run the same smoke test from the playground after building.
+
+```sh
+LARATEMPL_TEST_VITE_BUILD="$PWD" go test ./tests/feature -run '^TestBuiltFrontend$' -count=1
+```
 
 Run `go test -race ./...` in both modules on platforms supported by the Go race detector. To run the root tests that exercise the real templ CLI, provide an absolute path to the pinned executable. The ordinary test suite needs no network access for command tests. Provisioning the executable may require downloading the CLI's Go dependencies.
 

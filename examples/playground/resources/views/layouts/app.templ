@@ -1,14 +1,19 @@
 package layouts
 
-import "app/resources/views/components"
+import (
+	"app/resources/views/components"
+
+	"github.com/f24aalam/laratempl"
+)
 
 templ App(title string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title }</title>
-			<style>nav .active { font-weight: bold; }</style>
+			@laratempl.Vite("resources/css/app.css", "resources/js/app.js")
 		</head>
 		<body>
 			@components.Navigation()

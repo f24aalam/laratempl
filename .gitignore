@@ -4,3 +4,6 @@
 /examples/playground/app
 /examples/playground/storage/
 *_templ.txt
+/examples/playground/node_modules/
+/examples/playground/public/build/
+/examples/playground/public/hot

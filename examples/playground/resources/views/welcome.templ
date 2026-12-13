@@ -3,6 +3,8 @@ package views
 import (
 	"app/resources/views/components"
 	"app/resources/views/layouts"
+
+	"github.com/f24aalam/laratempl"
 )
 
 templ Welcome(name string, features []string) {
@@ -10,6 +12,10 @@ templ Welcome(name string, features []string) {
 		<main>
 			if name == "" {
 				<h1>LaraTempl</h1>
+				<div class="playground-marks">
+					<img src={ laratempl.ViteAsset(ctx, "resources/images/logo.svg") } alt="Vite-managed LaraTempl mark" width="40" height="40"/>
+					<img src={ laratempl.Asset(ctx, "images/public-logo.svg") } alt="Public LaraTempl mark" width="40" height="40"/>
+				</div>
 				<ul>
 					for _, feature := range features {
 						<li>{ feature }</li>
