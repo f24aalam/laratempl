@@ -1,0 +1,13 @@
+package components
+
+import (
+	"app/authdemo"
+
+	"github.com/f24aalam/laratempl"
+)
+
+templ UserMenu() {
+	if user, ok := laratempl.User[authdemo.User](ctx); ok {
+		<p>Signed in as { user.Name }</p>
+	}
+}

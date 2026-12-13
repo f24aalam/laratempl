@@ -18,5 +18,12 @@ templ Navigation() {
 				aria-current="page"
 			}
 		>Contact</a>
+		<a href={ laratempl.Route(ctx, "auth-demo.index") }>
+			if laratempl.Authenticated(ctx) {
+				Your account
+			} else {
+				Authentication demo
+			}
+		</a>
 	</nav>
 }

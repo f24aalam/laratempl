@@ -131,6 +131,56 @@ if ok {
 
 Reads do not consume the message. Laravel keeps a newly flashed item through the next session request and removes it when that request ends, unless the handler keeps or reflashes it. Session mutations belong in handlers. [Laravel sessions](https://laravel.com/go/docs/session)
 
+## Authentication and authorization
+
+The application configures authentication. Append `auth.Session[models.User]{}` after Laravel's session middleware on web routes, or use `auth.Via` for a request-authenticated route. Laravel resolves the user before the handler runs. A component rendered with `laratempl.Render` reads that same request's guard, including from nested components and layouts. Reads neither create sessions nor repeat provider lookups. [Laravel Go v0.2.0 authentication source](https://github.com/laravel/go-framework/tree/v0.2.0/auth)
+
+```templ
+templ UserMenu() {
+    if laratempl.Guest(ctx) {
+        <p>Please sign in.</p>
+    }
+    if laratempl.Authenticated(ctx) {
+        if user, ok := laratempl.User[models.User](ctx); ok {
+            <p>Signed in as { user.Name }</p>
+        }
+    }
+}
+```
+
+`User[models.User](ctx)` returns `(*models.User, bool)`. Use the model type itself as the type argument. Laravel supplies a copy, and the application chooses which fields to render. Keep credential and token fields out of views.
+
+Pass a native `auth.Ability` or `auth.GuestAbility` to `laratempl.Can` or `laratempl.Cannot`. Pass resource arguments to the application policy constructor, which captures them before Laravel evaluates the returned function. Ordinary abilities deny guests without calling the policy. A guest ability receives a nil user for a request with a guest guard. [Laravel Go v0.2.0 policy implementation](https://github.com/laravel/go-framework/blob/v0.2.0/auth/policy.go)
+
+```templ
+templ PostActions(post *models.Post) {
+    {{
+        canEdit, err := laratempl.Can(ctx, policies.UpdatePost(post))
+        if err != nil {
+            return err
+        }
+    }}
+    if canEdit {
+        <a href={ laratempl.Route(ctx, "posts.edit", post.ID) }>Edit</a>
+    }
+}
+```
+
+Use ordinary Go declarations and return errors from a templ code block. `laratempl.Render` forwards the error to Laravel, and it discards partial output.
+
+| Condition | Status and user helpers | Authorization |
+| --- | --- | --- |
+| Missing request context or guard | Both status checks return false and `User` returns nil, false | Both checks return false with an error |
+| Guest with a guard | `Guest` returns true and `User` returns nil, false | Laravel applies the ability's guest behavior |
+| Different guard model type | Status checks still use the active guard and `User` returns nil, false | Both checks return false with an error |
+| Normal policy denial | | `Can` returns false, nil and `Cannot` returns true, nil |
+| Nil ability, policy error, or canceled evaluation | | Both checks return false with an error |
+| Provider or request guard error | Laravel fails the request before rendering | Laravel fails the request before evaluating the policy |
+
+The pinned framework supports one active guard per request. It has no named guard selector or configurable default guard name. Laravel's session middleware supplies the guard for a typical web request and `auth.Via` can supply a route-specific identity. Native policies use typed functions. There is no named gate registry, unknown-ability string lookup, or global before/after authorization hook in v0.2.0. Go checks policy constructor arguments at compile time, and policies can return errors for invalid runtime values. Laravel's own HTML view engine offers `auth`, `guest`, `user`, `can`, and `cannot` for native views.
+
+**Presentation-layer authorization does not replace server-side enforcement.** Hiding an Edit or Delete control leaves its endpoint callable. Enforce authentication in middleware and authorization in handlers or form authorization methods, for example with `auth.Authenticate{}` and `auth.Authorize`. The consuming application owns identity and credential verification, login, logout, session regeneration, password management, and account management. Application scaffolding remains planned for the separate LaraTempl starter kit. LaraTempl has no dependency on it.
+
 ## Console commands
 
 The Laravel Go CLI forwards application commands to the Laravel application. From the application directory you can also use `go run .`. Add `--help` to any command for Laravel's usage output. Run the built application binary in scripts that need the exact command exit status, since `go run` wraps application failures. [Laravel Go console](https://laravel.com/go/docs/console)
@@ -202,6 +252,13 @@ go run . templ:watch --serve
 With the standalone server running, open the contact page. Its nested request component displays `/contact`. The first form sends a POST and the second sends a POST that Laravel routes as a PUT. Both include the native CSRF field. On the first form, submit a blank name, an invalid email, or a message shorter than five characters to see Laravel redirect back with field errors and old input. Submit valid data to see a success message after the redirect, then reload to see it expire. The PUT form demonstrates method spoofing and returns its original simple update response. Navigation highlights the active named route. [Contact](http://localhost:8000/contact) · [Welcome](http://localhost:8000/) · [Greeting](http://localhost:8000/hello/Ada) · [Native view](http://localhost:8000/native)
 
 The playground is an independent Go module with a replacement pointing to the repository root. It uses in-memory sessions and needs no frontend tooling. Run `go run . list` to discover the commands or `go run . templ:fmt` to format the playground templates.
+
+Open [Authentication demo](http://localhost:8000/auth-demo) to see the guest view. The owner preview endpoint independently enforces Laravel authentication and the same native policy used by the UI. The standalone playground has no sign-in route. Run the feature tests to see owner, signed-in non-owner, and guest behavior, including provider failures, HTML escaping, and isolated browser sessions.
+
+```sh
+cd examples/playground
+go test -v ./tests/feature -run TestAuthDemo
+```
 
 ## Checks and contributions
 

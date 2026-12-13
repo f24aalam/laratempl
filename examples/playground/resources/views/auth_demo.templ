@@ -1,0 +1,25 @@
+package views
+
+import (
+	"app/authdemo"
+	"app/resources/views/components"
+	"app/resources/views/layouts"
+
+	"github.com/f24aalam/laratempl"
+	"go.laravel.com/auth"
+)
+
+templ AuthDemo(preview auth.Ability[authdemo.User]) {
+	@layouts.App("Authentication | LaraTempl") {
+		<main>
+			<h1>Authentication demo</h1>
+			if laratempl.Guest(ctx) {
+				<p>You are browsing as a guest.</p>
+			}
+			if laratempl.Authenticated(ctx) {
+				@components.UserMenu()
+			}
+			@components.PermissionDemo(preview)
+		</main>
+	}
+}

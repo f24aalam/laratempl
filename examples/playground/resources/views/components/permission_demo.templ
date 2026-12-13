@@ -1,0 +1,20 @@
+package components
+
+import (
+	"app/authdemo"
+
+	"github.com/f24aalam/laratempl"
+	"go.laravel.com/auth"
+)
+
+templ PermissionDemo(preview auth.Ability[authdemo.User]) {
+	{{
+		allowed, err := laratempl.Can(ctx, preview)
+		if err != nil {
+			return err
+		}
+	}}
+	if allowed {
+		<a href={ laratempl.Route(ctx, "auth-demo.preview") }>Open owner preview</a>
+	}
+}
