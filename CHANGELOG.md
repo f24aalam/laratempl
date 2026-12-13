@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.1.0] - 2026-12-13
+
 - Added native Laravel package registration and buffered rendering of typed templ components.
 - Exposed request context, CSRF fields, HTTP method spoofing, named route generation, and route matching in components.
 - Added validation errors, sensitive-input filtering, old form values, typed session reads, and flash messages.
@@ -12,3 +14,5 @@
 - Adopted Laravel's native HTTP 403 CSRF mismatch response and `X-CSRF-Error: token-mismatch` header in place of HTTP 419. Application user models now implement Laravel's `auth.Authenticatable`.
 - Added a concise quick start, detailed Markdown guides, and contribution instructions.
 - Moved the templ compiler to Go's native tool dependencies and retained the Laravel command wrappers.
+- Patched indirect Go networking dependencies for GO-2026-7051 and GO-2026-7052.
+- Laravel CLI wrappers require a buildable application. Use `go tool templ generate` for bootstrap generation. The integrated `--serve` workflow is Unix-only.

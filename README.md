@@ -2,6 +2,8 @@
 
 LaraTempl brings type-safe, compiled HTML components to Laravel Go. Write views with [templ](https://templ.guide/) and render them from Laravel handlers using your application's existing routes, validation, sessions, authentication, and Vite setup.
 
+LaraTempl is an independent community integration.
+
 ## Why LaraTempl?
 
 Pass data to components through Go parameters, reuse layouts, and catch template mistakes at build time. Laravel still handles the request and response lifecycle.
@@ -11,7 +13,7 @@ Pass data to components through Go parameters, reuse layouts, and catch template
 Use Go 1.27.5 with Laravel Go v0.3.0. In your application module, run:
 
 ```sh
-go get github.com/f24aalam/laratempl
+go get github.com/f24aalam/laratempl@v0.1.0
 go get -tool github.com/a-h/templ/cmd/templ@v0.3.1118
 ```
 

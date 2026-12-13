@@ -3,7 +3,7 @@
 LaraTempl uses Go 1.27.5, Laravel Go v0.3.0, and templ v0.3.1118. Install LaraTempl in your Laravel Go application's module.
 
 ```sh
-go get github.com/f24aalam/laratempl
+go get github.com/f24aalam/laratempl@v0.1.0
 go get -tool github.com/a-h/templ/cmd/templ@v0.3.1118
 ```
 
