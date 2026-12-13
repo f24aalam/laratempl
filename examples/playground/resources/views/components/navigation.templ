@@ -1,0 +1,22 @@
+package components
+
+import "github.com/f24aalam/laratempl"
+
+templ Navigation() {
+	<nav aria-label="Main">
+		<a
+			href={ laratempl.Route(ctx, "home") }
+			class={ templ.KV("active", laratempl.RouteIs(ctx, "home")) }
+			if laratempl.RouteIs(ctx, "home") {
+				aria-current="page"
+			}
+		>Home</a>
+		<a
+			href={ laratempl.Route(ctx, "contact.index") }
+			class={ templ.KV("active", laratempl.RouteIs(ctx, "contact.*")) }
+			if laratempl.RouteIs(ctx, "contact.*") {
+				aria-current="page"
+			}
+		>Contact</a>
+	</nav>
+}

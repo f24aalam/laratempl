@@ -86,3 +86,13 @@ func TestTemplResponsesUseLaravelsResponseLifecycle(t *testing.T) {
 		AssertDontSee(failure.Error())
 	client.AssertReported(failure)
 }
+
+func TestNavigationUsesNamedURLsAndCurrentRoute(t *testing.T) {
+	client := tests.New(t)
+	client.Get("/").AssertOK().
+		AssertSeeHTML(`href="http://example.com" class="active" aria-current="page">Home</a>`).
+		AssertDontSeeHTML(`aria-current="page">Contact</a>`)
+	client.Get("/contact").AssertOK().
+		AssertSeeHTML(`href="http://example.com/contact" class="active" aria-current="page">Contact</a>`).
+		AssertDontSeeHTML(`aria-current="page">Home</a>`)
+}

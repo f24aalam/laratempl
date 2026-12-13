@@ -12,6 +12,7 @@ templ Contact() {
 		<main>
 			<h1>Contact</h1>
 			@components.RequestPath()
+			@components.FlashMessages()
 			<section>
 				<h2>Send a message</h2>
 				@contactForm(false)
@@ -25,14 +26,58 @@ templ Contact() {
 }
 
 templ contactForm(update bool) {
-	<form method="POST" action="/contact">
+	{{ route := "contact.store" }}
+	if update {
+		{{ route = "contact.update" }}
+	}
+	<form method="POST" action={ laratempl.Route(ctx, route) }>
 		if update {
 			@laratempl.Method("PUT")
 		}
 		@laratempl.CSRF()
-		<p><label>Name <input type="text" name="name"/></label></p>
-		<p><label>Email <input type="email" name="email"/></label></p>
-		<p><label>Message <textarea name="message"></textarea></label></p>
+		<p>
+			<label>
+				Name
+				<input
+					type="text"
+					name="name"
+					if !update {
+						value={ laratempl.Old(ctx, "name") }
+					}
+				/>
+			</label>
+		</p>
+		if !update {
+			@components.FieldError("name")
+		}
+		<p>
+			<label>
+				Email
+				<input
+					type="email"
+					name="email"
+					if !update {
+						value={ laratempl.Old(ctx, "email") }
+					}
+				/>
+			</label>
+		</p>
+		if !update {
+			@components.FieldError("email")
+		}
+		<p>
+			<label>
+				Message
+				<textarea name="message">
+					if !update {
+						{ laratempl.Old(ctx, "message") }
+					}
+				</textarea>
+			</label>
+		</p>
+		if !update {
+			@components.FieldError("message")
+		}
 		<button type="submit">
 			if update {
 				Update

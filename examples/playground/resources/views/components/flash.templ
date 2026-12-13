@@ -1,0 +1,10 @@
+package components
+
+import "github.com/f24aalam/laratempl"
+
+templ FlashMessages() {
+	{{ message, ok := laratempl.Session[string](ctx, "status") }}
+	if ok {
+		<p role="status">{ message }</p>
+	}
+}

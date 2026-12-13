@@ -9,10 +9,10 @@ import (
 )
 
 func Web(route *routing.Router, _ *config.Config) {
-	route.Get("/", welcome.Show)
-	route.Get("/hello/{name}", welcome.Hello)
-	route.Get("/native", welcome.Native)
-	route.Get("/contact", contact.Show)
-	route.Post("/contact", contact.Submit)
-	route.Put("/contact", contact.Update)
+	route.Get("/", welcome.Show).Name("home")
+	route.Get("/hello/{name}", welcome.Hello).Name("hello")
+	route.Get("/native", welcome.Native).Name("native")
+	route.Get("/contact", contact.Show).Name("contact.index")
+	route.Post("/contact", contact.Submit).Name("contact.store")
+	route.Put("/contact", contact.Update).Name("contact.update")
 }

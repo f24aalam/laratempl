@@ -88,6 +88,49 @@ templ EditContact() {
 - **`laratempl.CSRF()`.** Use it in forms that submit to your application on routes with the default web middleware. It renders the escaped session token in a hidden `_token` field. A missing request, session, or token returns a render error and writes no field.
 - **`laratempl.Method(method)`.** Use it in a POST form for a PUT, PATCH, or DELETE route. The helper accepts those methods case-insensitively and emits the uppercase value in a hidden `_method` field. Other values return a render error and write no field. Laravel's default global middleware applies the override before routing, and the web route still runs its CSRF middleware. Place the field before file inputs in multipart forms. [Laravel Go routing](https://laravel.com/go/docs/routing)
 
+## Named routes
+
+Register names with Laravel's route builder and pass native URL parameters to `laratempl.Route`.
+
+```go
+route.Get("/hello/{name}", welcome.Hello).Name("hello")
+```
+
+```templ
+<a href={ laratempl.Route(ctx, "hello", "name", "Ada / Grace", "ref", "nav") }>Greeting</a>
+<a href={ laratempl.Route(ctx, "home") } class={ templ.KV("active", laratempl.RouteIs(ctx, "home")) }>Home</a>
+```
+
+`Route(ctx, name, params ...any)` accepts name/value pairs or a single `urls.Params`. Laravel encodes path values, omits absent optional segments, and adds extra parameters to the query string. Generated links use Laravel's request origin and routing configuration. The result is a `(templ.SafeURL, error)` after HTTP(S) validation and templ sanitization. Unknown names, bad or missing parameters, and a missing LaraTempl render request return errors. templ propagates those errors from URL attributes to Laravel through `Render`. Route generation requires a request from a booted Laravel application. `RouteIs(ctx, patterns ...string)` uses Laravel's `*` wildcard and returns false with no matched named route or no render request. [Laravel URL generation](https://laravel.com/go/docs/urls)
+
+## Validation and old input
+
+In a handler, call `r.Validate[Form]()` and return `web.Fail(err)` on failure. For browser requests with a session, Laravel redirects back and flashes the validation errors and old input. JSON requests receive Laravel's validation response. `Errors(ctx, bag ...string)` returns the native ordered `validation.Errors` collection and `Errors(ctx).Messages("user.email")` retrieves all messages for a field. `Error(ctx, field, bag ...string)` returns the first message, and `HasError(ctx, field, bag ...string)` reports its presence. The optional bag selects a native named bag. The default bag is used when the argument is omitted or empty. Missing data returns nil, an empty string, or false respectively. These helpers read session-flashed errors. Inline errors attached to a native `web.View` stay in that view's context. [Laravel validation](https://laravel.com/go/docs/validation)
+
+```templ
+<input type="email" name="email" value={ laratempl.Old(ctx, "email") }/>
+if laratempl.HasError(ctx, "email") {
+    <p>{ laratempl.Error(ctx, "email") }</p>
+}
+```
+
+`Old(ctx, field, fallback ...string)` reads Laravel's dot-path old input. A missing field, request, or session uses the first fallback, which defaults to an empty string. A submitted empty value stays empty. Strings, numbers, and booleans render as text, and structured values render as an empty string. LaraTempl suppresses common credential fields when reading. Laravel excludes its standard password fields when storing old input. Configure `web.Errors.DontFlash` for application-specific sensitive fields and any request secrets beyond those native defaults. Keep form fields and error messages in ordinary templ expressions so they are HTML-escaped. [Laravel views](https://laravel.com/go/docs/views)
+
+## Session and flash messages
+
+`Session[T](ctx, key) (T, bool)` reads a dot-path key using Laravel's native JSON decoding. It returns the zero value and false for a missing request, session, or key, a null value, a type mismatch, or a reserved or sensitive key. Use explicit keys for presentation data, including when reading objects with `Session[SomeType]`. Keep credentials and other private data in separate session keys. LaraTempl blocks underscore-prefixed roots, the validation error store, the authentication redirect path, and common credential fields.
+
+In the handler, return `web.RedirectRoute("contact.index").With("status", "Message submitted.")`. Laravel reads flash and persistent values through the same API, so components use `Session` for both.
+
+```templ
+{{ status, ok := laratempl.Session[string](ctx, "status") }}
+if ok {
+    <p role="status">{ status }</p>
+}
+```
+
+Reads do not consume the message. Laravel keeps a newly flashed item through the next session request and removes it when that request ends, unless the handler keeps or reflashes it. Session mutations belong in handlers. [Laravel sessions](https://laravel.com/go/docs/session)
+
 ## Console commands
 
 The Laravel Go CLI forwards application commands to the Laravel application. From the application directory you can also use `go run .`. Add `--help` to any command for Laravel's usage output. Run the built application binary in scripts that need the exact command exit status, since `go run` wraps application failures. [Laravel Go console](https://laravel.com/go/docs/console)
@@ -143,7 +186,7 @@ We intend to adopt native CLI and development workflow extension points as Larav
 
 ## Playground
 
-Start from the repository root with Go 1.27 or later. Create `.env` and generate the application key on first setup. If the playground is already configured, keep its existing `.env` and key.
+Start from the repository root with Go 1.27.5 or later. Create `.env` and generate the application key on first setup. If the playground is already configured, keep its existing `.env` and key.
 
 ```sh
 go mod download
@@ -156,7 +199,7 @@ go run . templ:generate
 go run . templ:watch --serve
 ```
 
-With the standalone server running, open the contact page. Its nested request component displays `/contact`. The first form sends a POST and the second sends a POST that Laravel routes as a PUT. Both include the native CSRF field and return a simple success message. [Contact](http://localhost:8000/contact) · [Welcome](http://localhost:8000/) · [Greeting](http://localhost:8000/hello/Ada) · [Native view](http://localhost:8000/native)
+With the standalone server running, open the contact page. Its nested request component displays `/contact`. The first form sends a POST and the second sends a POST that Laravel routes as a PUT. Both include the native CSRF field. On the first form, submit a blank name, an invalid email, or a message shorter than five characters to see Laravel redirect back with field errors and old input. Submit valid data to see a success message after the redirect, then reload to see it expire. The PUT form demonstrates method spoofing and returns its original simple update response. Navigation highlights the active named route. [Contact](http://localhost:8000/contact) · [Welcome](http://localhost:8000/) · [Greeting](http://localhost:8000/hello/Ada) · [Native view](http://localhost:8000/native)
 
 The playground is an independent Go module with a replacement pointing to the repository root. It uses in-memory sessions and needs no frontend tooling. Run `go run . list` to discover the commands or `go run . templ:fmt` to format the playground templates.
 
@@ -170,7 +213,7 @@ go vet ./...
 (cd examples/playground && go test ./... && go vet ./... && go build ./...)
 ```
 
-The playground feature suite uses Laravel's HTTP test client and real middleware. It clears the client's default same-origin Fetch Metadata header to exercise the token fallback, checks rejection of missing, invalid, and cross-session tokens, and submits a POST form override to the PUT route.
+The playground feature suite uses Laravel's HTTP test client and real middleware. It clears the client's default same-origin Fetch Metadata header to exercise the token fallback, checks rejection of missing, invalid, and cross-session tokens, and submits a POST form override to the PUT route. It also checks validation redirects, old-input exclusions, escaped messages, one-request flash expiration, and independent browser sessions.
 
 Run `go test -race ./...` in both modules on platforms supported by the Go race detector. To run the root tests that exercise the real templ CLI, provide an absolute path to the pinned executable. The ordinary test suite needs no network access for command tests. Provisioning the executable may require downloading the CLI's Go dependencies.
 

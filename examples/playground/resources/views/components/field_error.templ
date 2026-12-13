@@ -1,0 +1,9 @@
+package components
+
+import "github.com/f24aalam/laratempl"
+
+templ FieldError(field string) {
+	if laratempl.HasError(ctx, field) {
+		<p class="error" data-field={ field }>{ laratempl.Error(ctx, field) }</p>
+	}
+}

@@ -1,13 +1,17 @@
 package layouts
 
+import "app/resources/views/components"
+
 templ App(title string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="UTF-8"/>
 			<title>{ title }</title>
+			<style>nav .active { font-weight: bold; }</style>
 		</head>
 		<body>
+			@components.Navigation()
 			{ children... }
 		</body>
 	</html>

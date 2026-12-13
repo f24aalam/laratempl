@@ -1,6 +1,6 @@
 module github.com/f24aalam/laratempl
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/a-h/templ v0.3.960
