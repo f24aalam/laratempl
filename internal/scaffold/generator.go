@@ -42,7 +42,7 @@ func Create(base, group, name, body string) (string, error) {
 			return "", err
 		}
 	}
-	pkg, err := packageName(dir, parts[len(parts)-1], component)
+	pkg, err := packageName(dir, parts[len(parts)-1], component, filename)
 	if err != nil {
 		return "", err
 	}

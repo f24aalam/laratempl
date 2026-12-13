@@ -12,7 +12,7 @@ import (
 	templparser "github.com/a-h/templ/parser/v2"
 )
 
-func packageName(dir *os.Root, fallback, component string) (string, error) {
+func packageName(dir *os.Root, fallback, component, destination string) (string, error) {
 	entries, err := fs.ReadDir(dir.FS(), ".")
 	if err != nil {
 		return "", err
@@ -20,7 +20,9 @@ func packageName(dir *os.Root, fallback, component string) (string, error) {
 	var pkg string
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.IsDir() || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
+		// The destination is checked before scanning and claimed atomically
+		// at publication, including when another scaffold creates it here.
+		if name == destination || entry.IsDir() || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
 			(!strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, ".templ")) {
 			continue
 		}

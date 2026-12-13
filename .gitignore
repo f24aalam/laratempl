@@ -1,3 +1,4 @@
+/.agent/
 /.build/
 .tools/
 /examples/playground/.env
