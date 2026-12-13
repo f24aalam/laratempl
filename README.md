@@ -4,6 +4,8 @@ LaraTempl brings type-safe, compiled HTML components to Laravel Go. Write views 
 
 LaraTempl is an independent community integration.
 
+**Beta Notice:** LaraTempl is currently in beta. As Laravel Go is also in beta, APIs and functionality may change as the framework evolves. Feedback, contributions, and bug reports are welcome.
+
 ## Why LaraTempl?
 
 Pass data to components through Go parameters, reuse layouts, and catch template mistakes at build time. Laravel still handles the request and response lifecycle.
