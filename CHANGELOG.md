@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `RenderWithErrors` so validation failures can re-render a form fragment with HTTP 422 for HTMX without a redirect.
+
 ## [0.1.0] - 2026-12-13
 
 - Added native Laravel package registration and buffered rendering of typed templ components.

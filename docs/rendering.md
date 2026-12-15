@@ -1,6 +1,8 @@
 # Rendering
 
-`laratempl.Render(r, component)` accepts a Laravel request and a `templ.Component`, then returns a native HTML response. Use Laravel's `WithStatus` and `WithHeader` to customize it. Rendering buffers output per request, so a failed component returns an error through Laravel's normal response pipeline without sending partial HTML. The buffer grows with the output size.
+`laratempl.Render(r, component)` accepts a Laravel request and a `templ.Component`, then returns a native HTML response.
+
+`laratempl.RenderWithErrors(r, component, invalid)` renders a fragment with validation errors attached for the current response (HTTP 422). Use it for HTMX form swaps so `Error`, `HasError`, and `Errors` read `invalid` without a redirect flash. Use Laravel's `WithStatus` and `WithHeader` to customize it. Rendering buffers output per request, so a failed component returns an error through Laravel's normal response pipeline without sending partial HTML. The buffer grows with the output size.
 
 Pass page data through typed component parameters. A layout can render its title and include `{ children... }` in its body. Call it like this from a page.
 

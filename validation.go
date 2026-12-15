@@ -10,13 +10,13 @@ import (
 // bag (or an empty bag name), it reads the default bag. A missing request,
 // session, or bag returns nil.
 func Errors(ctx context.Context, bag ...string) validation.Errors {
+	name := validationBag(ctx, bag...)
+	if fields, ok := inPlaceValidationErrors(ctx, name); ok {
+		return fields
+	}
 	r, ok := Request(ctx)
 	if !ok || !r.HasSession() {
 		return nil
-	}
-	name := ""
-	if len(bag) > 0 {
-		name = bag[0]
 	}
 	return r.Session().Errors(name)
 }

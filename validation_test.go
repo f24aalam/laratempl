@@ -3,6 +3,7 @@ package laratempl_test
 import (
 	"context"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -23,6 +24,20 @@ func withRenderContext(t *testing.T, s *session.Session, inspect func(context.Co
 		inspect(ctx)
 		return nil
 	}))
+}
+
+func TestValidationReadsInPlaceErrorsWithoutSessionFlash(t *testing.T) {
+	request := web.NewRequest(httptest.NewRequestWithContext(t.Context(), "POST", "/demo", nil))
+	fields := validation.Errors{{Field: "email", Messages: []string{"Invalid email."}}}
+	response := laratempl.RenderWithErrors(request, templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		if !laratempl.HasError(ctx, "email") || laratempl.Error(ctx, "email") != "Invalid email." {
+			t.Error("in-place validation errors were not available during render")
+		}
+		return nil
+	}), &web.InputError{Fields: fields})
+	if response.Status != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", response.Status)
+	}
 }
 
 func TestValidationReadsNativeBags(t *testing.T) {
