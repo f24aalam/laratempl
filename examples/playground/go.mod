@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/a-h/templ v0.3.1118
 	github.com/f24aalam/laratempl v0.0.0
-	go.laravel.com v0.3.0
+	go.laravel.com v0.4.0
 )
 
 require (

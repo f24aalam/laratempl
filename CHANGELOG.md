@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added `RenderWithErrors` so validation failures can re-render a form fragment with HTTP 422 for HTMX without a redirect.
+- Updated Laravel Go to v0.4.0 in the library and its bundled playground.
 
 ## [0.1.0] - 2026-12-13
 

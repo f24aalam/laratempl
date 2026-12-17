@@ -72,7 +72,7 @@ func viteService(ctx context.Context) (assets *vite.Vite, err error) {
 	return assets, nil
 }
 
-// Laravel v0.3.0's application-scoped accessors panic when scope is absent.
+// Laravel v0.4.0's application-scoped accessors panic when scope is absent.
 func assetScopeError(failure any, function string) error {
 	if message, ok := failure.(string); ok &&
 		strings.HasPrefix(message, function+" needs the application's context, but ctx doesn't carry it:") {
