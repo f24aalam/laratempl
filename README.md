@@ -1,25 +1,17 @@
 # LaraTempl
 
-LaraTempl brings type-safe, compiled HTML components to Laravel Go. Write views with [templ](https://templ.guide/) and render them from Laravel handlers using your application's existing routes, validation, sessions, authentication, and Vite setup.
-
-LaraTempl is an independent community integration.
-
-**Beta Notice:** LaraTempl is currently in beta. As Laravel Go is also in beta, APIs and functionality may change as the framework evolves. Feedback, contributions, and bug reports are welcome.
-
-## Why LaraTempl?
-
-Pass data to components through Go parameters, reuse layouts, and catch template mistakes at build time. Laravel still handles the request and response lifecycle.
+LaraTempl renders typed [templ](https://templ.guide/) components as HTML responses in Laravel Go. It is a community package in beta.
 
 ## Install
 
-Use Go 1.27.5 with Laravel Go v0.5.0. In your application module, run:
+Use Go 1.27.5 or newer and Laravel Go v0.5.x. From your application's Go module, run:
 
 ```sh
-go get github.com/f24aalam/laratempl@v0.1.0
+go get github.com/f24aalam/laratempl@latest
 go get -tool github.com/a-h/templ/cmd/templ@v0.3.1118
 ```
 
-Import `github.com/f24aalam/laratempl` in your bootstrap code and add the package to your existing `laravel.Options`.
+In `bootstrap/app.go`, import `github.com/f24aalam/laratempl` and add `laratempl.New()` to `laravel.Options.Packages` to enable the CLI commands.
 
 ```go
 Packages: []laravel.Package{
@@ -29,58 +21,42 @@ Packages: []laravel.Package{
 
 ## Render your first component
 
-From your application's directory, create a view.
-
-```sh
-laravel make:view Home
-```
-
-Edit `resources/views/home.templ`. In a new views directory it uses the `views` package.
+**1.** Create `resources/views/hello.templ`:
 
 ```templ
 package views
 
-templ Home() {
-    <h1>Hello, LaraTempl!</h1>
+templ Hello(name string) {
+    <h1>Hello, { name }!</h1>
 }
 ```
 
-Run `go tool templ generate` to compile this file to Go. In your web route registration, import `app/resources/views` (replace `app` with your module name), `github.com/f24aalam/laratempl`, and `go.laravel.com/web`. Register a route, or change your existing home route's handler.
+**2.** Run `go tool templ generate` after creating or editing a template.
+
+**3.** In `routes/web.go`, add these imports. Replace `app` with the module name from `go.mod`.
 
 ```go
-route.Get("/", func(r *web.Request) *web.Response {
-    return laratempl.Render(r, views.Home())
+import (
+    "app/resources/views"
+    "github.com/f24aalam/laratempl"
+    "go.laravel.com/web"
+)
+```
+
+Add the route inside `Web`:
+
+```go
+route.Get("/hello/{name}", func(r *web.Request) *web.Response {
+    return laratempl.Render(r, views.Hello(r.PathValue("name")))
 })
 ```
 
-Run `go run . serve` and open the application in your browser. Each console command also works with `go run .` in place of `laravel`.
+**4.** Run `go mod tidy`, then `go run . serve`. Open `/hello/Ada` to see **Hello, Ada!**
 
-## Developer commands
+## Guides
 
-| Command | Use |
-| --- | --- |
-| `laravel make:component Forms/Input` | Create a reusable component |
-| `laravel make:layout App` | Create an HTML layout with a title and children |
-| `laravel make:view Auth/Login` | Create a standalone view |
-| `laravel templ:install` | Register templ as a Go tool |
-| `laravel templ:generate` | Generate Go from templates |
-| `laravel templ:watch --serve` | Watch templates and reload the standalone server on Unix |
-| `laravel templ:fmt` | Format templates |
+- [Installation](docs/installation.md) · [CLI commands](docs/commands.md) · [Rendering and request context](docs/rendering.md)
+- [Forms and validation](docs/forms.md) · [Sessions](docs/sessions.md) · [Authentication](docs/authentication.md) · [Vite and assets](docs/assets.md)
+- [All guides](docs/README.md) · [Example app](examples/playground) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-Run `go tool templ generate` directly when missing generated files prevent Laravel from compiling.
-
-## Documentation
-
-- [Installation](docs/installation.md) and [rendering](docs/rendering.md)
-- [Named routes](docs/routing.md), [forms and validation](docs/forms.md), and [sessions](docs/sessions.md)
-- [Authentication and authorization](docs/authentication.md)
-- [Vite, static assets, and CSP](docs/assets.md)
-- [Command reference](docs/commands.md) and [CLI limitations](docs/limitations.md)
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) to run the playground and verify changes. [CHANGELOG.md](CHANGELOG.md) tracks the unreleased work.
-
-## License
-
-LaraTempl is available under the [MIT License](LICENSE).
+[MIT License](LICENSE)
