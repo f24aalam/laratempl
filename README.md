@@ -12,7 +12,7 @@ Pass data to components through Go parameters, reuse layouts, and catch template
 
 ## Install
 
-Use Go 1.27.5 with Laravel Go v0.4.0. In your application module, run:
+Use Go 1.27.5 with Laravel Go v0.5.0. In your application module, run:
 
 ```sh
 go get github.com/f24aalam/laratempl@v0.1.0

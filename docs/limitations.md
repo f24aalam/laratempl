@@ -16,7 +16,7 @@ Commit the playground's generated `*_templ.go` files alongside their source temp
 
 ## Development workflow
 
-Laravel Go v0.4.0 has no documented package extension API for registering additional processes within `laravel dev`. Run the standalone watcher in a second terminal alongside your existing development workflow. The watcher updates generated Go files, which Laravel's dev process can pick up. [Laravel Go development](https://laravel.com/go/docs/development)
+Laravel Go v0.5.0 has no documented package extension API for registering additional processes within `laravel dev`. Run the standalone watcher in a second terminal alongside your existing development workflow. The watcher updates generated Go files, which Laravel's dev process can pick up. [Laravel Go development](https://laravel.com/go/docs/development)
 
 ```sh
 laravel templ:watch
@@ -36,4 +36,4 @@ The upstream [CLI extension request](https://github.com/laravel/cli-releases/iss
 
 ## Framework boundaries
 
-LaraTempl targets Laravel Go v0.4.0. See [authentication](authentication.md) for guard and policy limits, and [assets](assets.md) for native Vite and asset URL behavior. The starter kit is a separate planned project.
+LaraTempl targets Laravel Go v0.5.0. See [authentication](authentication.md) for guard and policy limits, and [assets](assets.md) for native Vite and asset URL behavior. The starter kit is a separate planned project.

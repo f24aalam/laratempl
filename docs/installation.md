@@ -1,6 +1,6 @@
 # Installation
 
-LaraTempl uses Go 1.27.5, Laravel Go v0.4.0, and templ v0.3.1118. Install LaraTempl in your Laravel Go application's module.
+LaraTempl uses Go 1.27.5, Laravel Go v0.5.0, and templ v0.3.1118. Install LaraTempl in your Laravel Go application's module.
 
 ```sh
 go get github.com/f24aalam/laratempl@v0.1.0
